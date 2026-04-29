@@ -4,6 +4,10 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../settings_page.dart';
 import '../profile_page.dart';
 import '../cart_page.dart';
+import '../orders_page.dart';
+import '../wishlist_page.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../main.dart';
 
 class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key});
@@ -11,7 +15,7 @@ class AppDrawer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Drawer(
-      backgroundColor: const Color(0xFF050505),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       child: SafeArea(
         child: Column(
           children: [
@@ -34,17 +38,23 @@ class AppDrawer extends StatelessWidget {
                     padding: const EdgeInsets.all(3),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      border: Border.all(color: const Color(0xFFFF3B30), width: 2),
+                      border: Border.all(
+                        color: const Color(0xFFFF3B30),
+                        width: 2,
+                      ),
                     ),
-                    child: const CircleAvatar(
+                    child: CircleAvatar(
                       radius: 40,
-                      backgroundColor: Color(0xFF1E1E1E),
-                      child: Icon(Icons.person, size: 40, color: Colors.white),
+                      backgroundColor: Theme.of(context).colorScheme.surface,
+                      child: Icon(Icons.person, size: 40, color: Theme.of(context).textTheme.titleLarge?.color),
                     ),
                   ).animate().scale(),
                   const SizedBox(height: 16),
                   Text(
-                    'JOHN DRIVER',
+                    FirebaseAuth.instance.currentUser?.email
+                            ?.split('@')[0]
+                            .toUpperCase() ??
+                        'DRIVER',
                     style: GoogleFonts.orbitron(
                       color: Colors.white,
                       fontSize: 18,
@@ -82,7 +92,10 @@ class AppDrawer extends StatelessWidget {
                     'Shopping Cart',
                     () {
                       Navigator.pop(context);
-                      Navigator.push(context, MaterialPageRoute(builder: (_) => const CartPage()));
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const CartPage()),
+                      );
                     },
                   ),
                   _buildDrawerItem(
@@ -91,20 +104,35 @@ class AppDrawer extends StatelessWidget {
                     'My Profile',
                     () {
                       Navigator.pop(context);
-                      Navigator.push(context, MaterialPageRoute(builder: (_) => const ProfilePage()));
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const ProfilePage()),
+                      );
                     },
                   ),
                   _buildDrawerItem(
                     context,
                     Icons.favorite_border,
                     'Wishlist',
-                    () => Navigator.pop(context),
+                    () {
+                      Navigator.pop(context);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const WishlistPage()),
+                      );
+                    },
                   ),
                   _buildDrawerItem(
                     context,
                     Icons.shopping_bag_outlined,
                     'My Orders',
-                    () => Navigator.pop(context),
+                    () {
+                      Navigator.pop(context);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const OrdersPage()),
+                      );
+                    },
                   ),
                   const Divider(color: Colors.grey, height: 32),
                   _buildDrawerItem(
@@ -113,20 +141,23 @@ class AppDrawer extends StatelessWidget {
                     'Settings',
                     () {
                       Navigator.pop(context);
-                      Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsPage()));
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const SettingsPage()),
+                      );
                     },
                   ),
                   _buildDrawerItem(
                     context,
                     Icons.help_outline,
                     'Help & Support',
-                    () => Navigator.pop(context),
+                    () => _showComingSoon(context),
                   ),
                   _buildDrawerItem(
                     context,
                     Icons.info_outline,
                     'About',
-                    () => Navigator.pop(context),
+                    () => _showComingSoon(context),
                   ),
                 ],
               ),
@@ -139,13 +170,15 @@ class AppDrawer extends StatelessWidget {
                 children: [
                   const Divider(color: Colors.grey),
                   const SizedBox(height: 16),
-                  _buildDrawerItem(
-                    context,
-                    Icons.logout,
-                    'Logout',
-                    () {},
-                    isDestructive: true,
-                  ),
+                  _buildDrawerItem(context, Icons.logout, 'Logout', () async {
+                    await FirebaseAuth.instance.signOut();
+                    if (!context.mounted) return;
+                    Navigator.pushAndRemoveUntil(
+                      context,
+                      MaterialPageRoute(builder: (_) => const LoginPage()),
+                      (route) => false,
+                    );
+                  }, isDestructive: true),
                   const SizedBox(height: 16),
                   Text(
                     'AUTO CAR v1.0.0',
@@ -163,6 +196,17 @@ class AppDrawer extends StatelessWidget {
     );
   }
 
+  void _showComingSoon(BuildContext context) {
+    Navigator.pop(context);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('COMING SOON', style: GoogleFonts.orbitron()),
+        backgroundColor: const Color(0xFFFF3B30),
+        duration: const Duration(seconds: 1),
+      ),
+    );
+  }
+
   Widget _buildDrawerItem(
     BuildContext context,
     IconData icon,
@@ -172,9 +216,7 @@ class AppDrawer extends StatelessWidget {
   }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-      ),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(12)),
       child: ListTile(
         leading: Icon(
           icon,
@@ -184,15 +226,13 @@ class AppDrawer extends StatelessWidget {
         title: Text(
           title,
           style: GoogleFonts.montserrat(
-            color: isDestructive ? Colors.red[400] : Colors.white,
+            color: Theme.of(context).textTheme.bodyLarge?.color,
             fontWeight: FontWeight.w500,
             fontSize: 14,
           ),
         ),
         onTap: onTap,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         hoverColor: Colors.white.withValues(alpha: 0.05),
       ),
     );

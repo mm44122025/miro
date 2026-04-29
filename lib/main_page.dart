@@ -4,7 +4,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:provider/provider.dart';
 import 'package:carousel_slider/carousel_slider.dart';
-import 'dart:io';
 import 'models/product.dart';
 import 'models/cart_provider.dart';
 import 'product_details_page.dart';
@@ -40,12 +39,12 @@ class _MainPageState extends State<MainPage> {
   void _onNavItemTapped(int index) {
     setState(() => _selectedIndex = index);
     
-    if (index == 2) {
+    if (index == 1) {
       Navigator.push(
         context,
         MaterialPageRoute(builder: (context) => const CartPage()),
       );
-    } else if (index == 3) {
+    } else if (index == 2) {
       Navigator.push(
         context,
         MaterialPageRoute(builder: (context) => const ProfilePage()),
@@ -56,7 +55,7 @@ class _MainPageState extends State<MainPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF050505),
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       drawer: const AppDrawer(),
       body: Stack(
         children: [
@@ -94,7 +93,7 @@ class _MainPageState extends State<MainPage> {
                           children: [
                             Builder(
                               builder: (context) => IconButton(
-                                icon: const Icon(Icons.menu, color: Colors.white),
+                                icon: Icon(Icons.menu, color: Theme.of(context).textTheme.bodyLarge?.color),
                                 onPressed: () => Scaffold.of(context).openDrawer(),
                               ),
                             ),
@@ -112,7 +111,7 @@ class _MainPageState extends State<MainPage> {
                                 Text(
                                   'DRIVER',
                                   style: GoogleFonts.orbitron(
-                                    color: Colors.white,
+                                    color: Theme.of(context).textTheme.titleLarge?.color,
                                     fontSize: 24,
                                     fontWeight: FontWeight.bold,
                                     letterSpacing: 1,
@@ -125,7 +124,7 @@ class _MainPageState extends State<MainPage> {
                         Row(
                           children: [
                             IconButton(
-                              icon: const Icon(Icons.settings, color: Colors.white),
+                              icon: Icon(Icons.settings, color: Theme.of(context).iconTheme.color),
                               onPressed: () {
                                 Navigator.push(
                                   context,
@@ -133,18 +132,26 @@ class _MainPageState extends State<MainPage> {
                                 );
                               },
                             ),
-                            Container(
-                              padding: const EdgeInsets.all(2),
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                border: Border.all(color: const Color(0xFFFF3B30), width: 2),
-                              ),
-                              child: const CircleAvatar(
-                                radius: 20,
-                                backgroundColor: Color(0xFF1E1E1E),
-                                child: Icon(Icons.person, color: Colors.white),
-                              ),
-                            ).animate().scale(),
+                            GestureDetector(
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(builder: (context) => const ProfilePage()),
+                                );
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.all(2),
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: const Color(0xFFFF3B30), width: 2),
+                                ),
+                                child: CircleAvatar(
+                                  radius: 20,
+                                  backgroundColor: Theme.of(context).colorScheme.surface,
+                                  child: Icon(Icons.person, color: Theme.of(context).iconTheme.color ?? Colors.white),
+                                ),
+                              ).animate().scale(),
+                            ),
                           ],
                         ),
                       ],
@@ -158,7 +165,7 @@ class _MainPageState extends State<MainPage> {
                     padding: const EdgeInsets.symmetric(horizontal: 24.0),
                     child: Container(
                       decoration: BoxDecoration(
-                        color: const Color(0xFF1E1E1E),
+                        color: Theme.of(context).colorScheme.surface,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
                       ),
@@ -374,7 +381,7 @@ class _MainPageState extends State<MainPage> {
                                 },
                                 child: Container(
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF1E1E1E),
+                                    color: Theme.of(context).colorScheme.surface,
                                     borderRadius: BorderRadius.circular(20),
                                     border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
                                     boxShadow: [
@@ -500,7 +507,7 @@ class _MainPageState extends State<MainPage> {
                 return Container(
                   height: 70,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1E1E1E).withValues(alpha: 0.9),
+                    color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.9),
                     borderRadius: BorderRadius.circular(35),
                     border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
                     boxShadow: [
@@ -519,9 +526,8 @@ class _MainPageState extends State<MainPage> {
                         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                         children: [
                           _buildNavItem(Icons.home_filled, 0),
-                          _buildNavItem(Icons.grid_view_rounded, 1),
-                          _buildNavItemWithBadge(Icons.shopping_cart_outlined, 2, cart.itemCount),
-                          _buildNavItem(Icons.person_outline, 3),
+                          _buildNavItemWithBadge(Icons.shopping_cart_outlined, 1, cart.itemCount),
+                          _buildNavItem(Icons.person_outline, 2),
                         ],
                       ),
                     ),
@@ -536,29 +542,19 @@ class _MainPageState extends State<MainPage> {
   }
 
   Widget _buildProductImage(String imagePath, double size) {
-    // Try to load the image, if it fails show placeholder
-    if (File(imagePath).existsSync()) {
-      return Image.file(
-        File(imagePath),
-        width: size,
-        height: size,
-        fit: BoxFit.contain,
-        errorBuilder: (context, error, stackTrace) {
-          return Icon(
-            Icons.directions_car,
-            size: size,
-            color: Colors.grey[600],
-          );
-        },
-      );
-    } else {
-      // Placeholder icon when image doesn't exist
-      return Icon(
-        Icons.directions_car,
-        size: size,
-        color: Colors.grey[600],
-      );
-    }
+    return Image.asset(
+      imagePath,
+      width: size,
+      height: size,
+      fit: BoxFit.contain,
+      errorBuilder: (context, error, stackTrace) {
+        return Icon(
+          Icons.directions_car,
+          size: size,
+          color: Colors.grey[600],
+        );
+      },
+    );
   }
 
   Widget _buildNavItem(IconData icon, int index) {
